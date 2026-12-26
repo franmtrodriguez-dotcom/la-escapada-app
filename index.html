@@ -196,7 +196,7 @@ const msgs=r=>paso(r)?[...(saldo(r)>0?['saldo']:[]),'gracias']:r.est==='consulta
 function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${c.cierra||'23:59'}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
 function txtLibres(m){const u=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),g=[];for(let i=1;i<=u;i++){const f=`${m}-${p2(i)}`;if(f<hoy()||!libre(f))continue;const z=g[g.length-1];z&&z[1]===i-1?z[1]=i:g.push([i,i])}
 const mes=fd(m+'-01').toLocaleDateString('es-AR',{month:'long'});
-return g.length?`Fechas libres de ${mes} en La Escapada:\n${g.map(([a,b])=>a===b?`${may(fd(`${m}-${p2(a)}`).toLocaleDateString('es-AR',{weekday:'long'}))} ${a}`:b===a+1?`${a} y ${b}`:`Del ${a} al ${b}`).join('\n')}\nEscribinos y reservá la tuya.\n\nMirá las fechas libres: ${location.origin+location.pathname}reservar/`:`En ${mes} no quedan fechas libres. ¡Consultanos por el mes que viene!`}
+return g.length?`Fechas libres de ${mes} en La Escapada:\n${g.map(([a,b])=>a===b?`${may(fd(`${m}-${p2(a)}`).toLocaleDateString('es-AR',{weekday:'long'}))} ${a}`:b===a+1?`${a} y ${b}`:`Del ${a} al ${b}`).join('\n')}\nEscribinos y reservá la tuya.\n\nMirá las fechas libres: https://is.gd/laescapada`:`En ${mes} no quedan fechas libres. ¡Consultanos por el mes que viene!`}
 
 // ---------- Piezas
 const val=(id,def)=>S.d[id]??def??'';
