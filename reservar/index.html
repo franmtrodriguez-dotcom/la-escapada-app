@@ -105,7 +105,7 @@ function resumen(){
   else if(n>1){$('precio').innerHTML=`<p>${n} días: tienen <b>precio especial</b>. Te lo pasamos por WhatsApp.</p>`;cuanto=`${n} días`}
   else if(parcial){$('precio').innerHTML='<p>Ese día ya hay un horario tomado. Consultanos qué rato queda.</p>';cuanto='el horario que quede libre'}
   else{$('precio').innerHTML=`<div class="op">${[['turno',`Turno de ${D.horas} hs`,D.turno],['dia','Día completo',D.dia]].map(([k,t,v])=>`<button data-plan="${k}" aria-pressed="${plan===k}">${t}<b>${plata(v)}</b></button>`).join('')}</div>`
-    +(plan==='dia'?`<p class="aviso">De ${D.abre} a ${D.cierra}.</p>`:'<p class="aviso">El horario lo coordinamos por WhatsApp.</p>');
+    +(plan==='dia'?`<p class="aviso">De ${D.abre} a ${D.cierra==='23:59'?'00:00':D.cierra} hs.</p>`:'<p class="aviso">El horario lo coordinamos por WhatsApp.</p>');
     cuanto=plan==='dia'?`día completo (${plata(D.dia)})`:`turno de ${D.horas} hs (${plata(D.turno)})`}
   const nom=$('nombre').value.trim(),per=HOSPEDAJE?$('personas').value.trim():'';
   const msj=`Hola${nom?`, soy ${nom}`:''}. Quiero reservar La Escapada ${hasta?`del ${largo(desde)} al ${largo(hasta)}`:`el ${largo(desde)}`}: ${cuanto}${per?`, para ${per} personas`:''}.`;

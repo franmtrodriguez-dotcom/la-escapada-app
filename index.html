@@ -134,7 +134,7 @@ const may=s=>s[0].toUpperCase()+s.slice(1);
 const mesN=m=>may(fd(m+'-01').toLocaleDateString('es-AR',{month:'long',year:'numeric'}));
 const mesC=f=>fd(f).toLocaleDateString('es-AR',{month:'short'}).replace('.','');
 const diaL=f=>may(fd(f).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'}));
-const dm=f=>`${+f.slice(8,10)}/${+f.slice(5,7)}`,hh=f=>f.slice(11,16);
+const dm=f=>`${+f.slice(8,10)}/${+f.slice(5,7)}`,fin24=h=>h==='23:59'?'00:00':h,hh=f=>fin24(f.slice(11,16));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sum=(l,f)=>l.reduce((a,x)=>a+(+f(x)||0),0);
 
@@ -193,7 +193,7 @@ sena:['Pedir la seña',r=>{const p=cfg().sena;return`Hola ${r.nombre.split(' ')[
 saldo:['Recordar el saldo',r=>`Hola ${r.nombre.split(' ')[0]}! Te escribimos de La Escapada por tu reserva: ${cuando(r)}.${saldo(r)>0?`\nSaldo pendiente: ${money(saldo(r))}.`:''}${alias()}\n¡Gracias!`],
 gracias:['Agradecer la visita',r=>`Hola ${r.nombre.split(' ')[0]}! Gracias por elegir La Escapada. Esperamos que la hayan pasado muy bien. ¡Los esperamos la próxima!`]};
 const msgs=r=>paso(r)?[...(saldo(r)>0?['saldo']:[]),'gracias']:r.est==='consulta'?['sena']:[...(cobrado(r)>0?['confirma']:['sena','confirma']),...(saldo(r)>0&&cobrado(r)>0?['saldo']:[])];
-function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${c.cierra||'23:59'}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
+function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${fin24(c.cierra||'23:59')}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
 function txtLibres(m){const u=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),g=[];for(let i=1;i<=u;i++){const f=`${m}-${p2(i)}`;if(f<hoy()||!libre(f))continue;const z=g[g.length-1];z&&z[1]===i-1?z[1]=i:g.push([i,i])}
 const mes=fd(m+'-01').toLocaleDateString('es-AR',{month:'long'});
 return g.length?`Fechas libres de ${mes} en La Escapada:\n${g.map(([a,b])=>a===b?`${may(fd(`${m}-${p2(a)}`).toLocaleDateString('es-AR',{weekday:'long'}))} ${a}`:b===a+1?`${a} y ${b}`:`Del ${a} al ${b}`).join('\n')}\nEscribinos y reservá la tuya.\n\nMirá las fechas libres: https://is.gd/laescapada`:`En ${mes} no quedan fechas libres. ¡Consultanos por el mes que viene!`}
@@ -244,7 +244,7 @@ ${tf&&cfg().dia?`<p class="mut">Suman ${money(tf)}: los cubrís con ${Math.ceil(
 ajustes(){const c=cfg(),L=k=>(c[k]||LISTA0[k]).join('\n');return`<form class="form" data-form="ajustes"><section><h2>Precios y horarios</h2>
 <div class="g2">${pesos('a_turno','Turno',c.turno)}${campo('a_horas','Horas del turno',c.horas||6,'number','min="1" max="24" inputmode="numeric"')}</div>
 <div class="g2">${pesos('a_dia','Día completo',c.dia)}${pesos('a_varios','Cada día extra',c.varios,'placeholder="Sin definir"')}</div>
-<div class="g2">${campo('a_abre','El día empieza',c.abre||'09:00','time')}${campo('a_cierra','El día termina',c.cierra||'23:59','time')}</div>
+<div class="g2">${campo('a_abre','El día empieza',c.abre||'09:00','time')}${campo('a_cierra','El día termina',fin24(c.cierra||'23:59'),'time')}</div>
 ${campo('a_margen','Horas libres entre una reserva y otra',c.margen||0,'number','min="0" max="24" step="0.5" inputmode="decimal"')}
 <h2>Seña y depósito</h2><div class="g2">${campo('a_sena','Seña (% del total)',c.sena,'number','min="0" max="100" inputmode="numeric" placeholder="Sin definir"')}${pesos('a_dep','Depósito por roturas',c.dep,'placeholder="Sin definir"')}</div>
 ${campo('a_alias','Alias para recibir señas',c.alias)}
@@ -355,7 +355,7 @@ async roturas(){if(await hacer(()=>doc('reservas',S.view.id).update({roturas:$('
 async gasto(){const v=S.view,g=viv('gastos').find(x=>x.id===v.id),t=num($('#g_t').value);if(!t)return toast('Cargá el importe.');const f=$('#g_f').value||hoy(),o={t,det:$('#g_det').value.trim(),f,cat:$('#g_cat').value,medio:$('#g_medio').value,res:$('#g_res')?.value||'',fijo:v.fijo||g?.fijo||'',mes:v.mes||g?.mes||''};
 if(await hacer(()=>g?doc('gastos',g.id).update(o):doc('gastos',uid('g')).set({...o,at:Date.now()}),'Gasto guardado'))volver()},
 async fijo(){const x=S.view.id,o={n:$('#f_n').value.trim(),t:num($('#f_t').value),dia:+$('#f_dia').value||null,cat:$('#f_cat').value};if(!o.n||!o.t)return toast('Falta el nombre o el importe.');if(await hacer(()=>x?doc('fijos',x).update(o):doc('fijos',uid('f')).set(o),'Gasto fijo guardado'))volver()},
-async ajustes(){const v=i=>$('#a_'+i).value.trim(),l=i=>v(i).split('\n').map(s=>s.trim()).filter(Boolean),o={turno:num(v('turno')),horas:+v('horas')||6,dia:num(v('dia')),varios:num(v('varios')),abre:v('abre')||'09:00',cierra:v('cierra')||'23:59',margen:+v('margen')||0,sena:v('sena')===''?null:+v('sena'),dep:num(v('dep')),alias:v('alias'),incluye:v('incluye'),cond:v('cond'),antes:l('antes'),despues:l('despues')};
+async ajustes(){const v=i=>$('#a_'+i).value.trim(),l=i=>v(i).split('\n').map(s=>s.trim()).filter(Boolean),o={turno:num(v('turno')),horas:+v('horas')||6,dia:num(v('dia')),varios:num(v('varios')),abre:v('abre')||'09:00',cierra:(v('cierra')==='00:00'?'':v('cierra'))||'23:59',margen:+v('margen')||0,sena:v('sena')===''?null:+v('sena'),dep:num(v('dep')),alias:v('alias'),incluye:v('incluye'),cond:v('cond'),antes:l('antes'),despues:l('despues')};
 if(await hacer(()=>doc('config','general').set(o),'Ajustes guardados')){B.config=o;S.d={}}}
 };
 
