@@ -29,7 +29,6 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px}
 .grilla{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
 .grilla span{font-size:13px;color:var(--gris)}
 .grilla button{aspect-ratio:1;background:#e9f4dc;color:var(--pino);font-weight:700;padding:0}
-.grilla button.p{background:linear-gradient(#e9f4dc 50%,#f9d7b0 50%);color:var(--tinta)}
 .grilla button.o{background:#e4e8ea;color:#9aa6ad;text-decoration:line-through;cursor:default}
 .grilla button.pas{background:none;color:#b9c3c9;cursor:default;font-weight:400}
 .grilla button.sel{background:var(--azul);color:#fff}
@@ -57,7 +56,7 @@ a{color:var(--azul)}
 <div id="cal" hidden>
 <div class="mes"><button id="ant" aria-label="Mes anterior">‹</button><h3 id="titulo"></h3><button id="sig" aria-label="Mes siguiente">›</button></div>
 <div class="grilla" id="grilla"></div>
-<div class="leyenda"><span><i style="background:#cfe8ae"></i>Libre</span><span><i style="background:#f9d7b0"></i>Queda un rato</span><span><i style="background:#cfd5d9"></i>Ocupado</span></div>
+<div class="leyenda"><span><i style="background:#cfe8ae"></i>Libre</span><span><i style="background:#cfd5d9"></i>Ocupado</span></div>
 <p class="aviso">Si son varios días, tocá el primero y después el último.</p>
 </div>
 <div class="caja" id="pedido" hidden>
@@ -88,7 +87,8 @@ const fd=s=>new Date(s+'T12:00'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)
 const plata=n=>'$'+Number(n).toLocaleString('es-AR');
 const largo=s=>fd(s).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
 let D,mes,desde='',hasta='',plan='dia';
-const estado=s=>D.dias[s]||'l';
+// Un solo alquiler por día: con un turno tomado, el día queda ocupado
+const estado=s=>D.dias[s]?'o':'l';
 function pintar(){
   const y=+mes.slice(0,4),m=+mes.slice(5)-1,prim=new Date(y,m,1,12);
   const t=prim.toLocaleDateString('es-AR',{month:'long',year:'numeric'});$('titulo').textContent=t[0].toUpperCase()+t.slice(1);
@@ -100,12 +100,11 @@ function pintar(){
   $('grilla').innerHTML=h}
 function resumen(){
   $('pedido').hidden=!desde;if(!desde)return;
-  const n=hasta?Math.round((fd(hasta)-fd(desde))/864e5)+1:1,parcial=!hasta&&estado(desde)==='p';
+  const n=hasta?Math.round((fd(hasta)-fd(desde))/864e5)+1:1;
   $('cuando').textContent=hasta?`Del ${largo(desde)} al ${largo(hasta)}`:largo(desde)[0].toUpperCase()+largo(desde).slice(1);
   let cuanto;
   if(n>1&&D.varios){const t=D.dia+D.varios*(n-1);$('precio').innerHTML=`<div class="op"><button aria-pressed="true">${n} días<b>${plata(t)}</b></button></div><p class="aviso">El primer día ${plata(D.dia)} y cada día extra ${plata(D.varios)}.</p>`;cuanto=`${n} días (${plata(t)})`}
   else if(n>1){$('precio').innerHTML=`<p>${n} días: tienen <b>precio especial</b>. Te lo pasamos por WhatsApp.</p>`;cuanto=`${n} días`}
-  else if(parcial){$('precio').innerHTML=`<p>Ese día ya hay un horario tomado. Consultanos si queda libre el turno ${TURNOS.m} o ${TURNOS.n} (${plata(D.turno)}).</p>`;cuanto='el horario que quede libre'}
   else{$('precio').innerHTML=`<div class="op">${[['m',`Turno ${TURNOS.m}`,D.turno],['n',`Turno ${TURNOS.n}`,D.turno],['dia','Día completo',D.dia]].map(([k,t,v])=>`<button data-plan="${k}" aria-pressed="${plan===k}">${t}<b>${plata(v)}</b></button>`).join('')}</div><p class="aviso">${plan==='dia'?`De ${+D.abre.slice(0,2)} a ${D.cierra==='23:59'?'00':D.cierra} hs.`:`${D.horas} horas, ${TURNOS[plan]} hs.`}</p>`;
     cuanto=plan==='dia'?`día completo (${plata(D.dia)})`:`turno ${TURNOS[plan]} hs (${plata(D.turno)})`}
   const nom=$('nombre').value.trim(),per=HOSPEDAJE?$('personas').value.trim():'';

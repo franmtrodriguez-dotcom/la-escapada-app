@@ -156,7 +156,7 @@ const cobrado=r=>sum(pagos(r),p=>p.t),saldo=r=>r.total==null?null:r.total-cobrad
 const gastosDe=id=>viv('gastos').filter(g=>g.res===id);
 const paso=r=>r.fin<ahora();
 // El margen entre reservas se carga en Ajustes (0 = pueden ir pegadas)
-const choca=(a,b)=>{const m=+cfg().margen||0;return a.ini<masH(b.fin,m)&&b.ini<masH(a.fin,m)};
+const choca=(a,b)=>{const m=+cfg().margen||0;return a.ini<masH(b.fin,m)&&b.ini<masH(a.fin,m)||a.ini.slice(0,10)<=b.fin.slice(0,10)&&b.ini.slice(0,10)<=a.fin.slice(0,10)};
 const choques=(x,id,l=firmes())=>l.filter(r=>r.id!==id&&choca(x,r));
 const delDia=f=>activas().filter(r=>r.ini<masD(f,1)+'T00:00'&&r.fin>f+'T00:00');
 const libre=f=>!delDia(f).some(r=>r.est==='confirmada');
