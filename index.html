@@ -124,6 +124,8 @@ const oscuro=()=>tema?tema==='dark':oscuroSist.matches;
 function ponerTema(){if(tema)document.documentElement.dataset.theme=tema;document.querySelector('meta[name=theme-color]')?.setAttribute('content',oscuro()?'#0a4a72':'#0675b8')}
 ponerTema();
 const ALIAS='laescapadatl',SENA=50;
+// Si en Ajustes quedó guardado el alias viejo (con punto), vale el actual
+const aliasDe=a=>{a=(a||'').trim();return a&&a.replace(/\./g,'').toLowerCase()!==ALIAS?a:ALIAS};
 // ---------- Utilidades
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -197,14 +199,14 @@ function celu(x){let d=String(x||'').replace(/\D/g,'').replace(/^00/,'');if(d.st
 if(d.length===12)for(const k of[4,3,2])if(d.slice(k,k+2)==='15'){d=d.slice(0,k)+d.slice(k+2);break}
 return d.length===10?'549'+d:''}
 const wa=(cel,t)=>`https://wa.me/${celu(cel)}?text=${encodeURIComponent(t)}`;
-const cond=()=>cfg().cond?`\n${cfg().cond}`:'',alias=()=>`\nPodés pagar por Mercado Pago al alias: ${cfg().alias||ALIAS}`;
+const cond=()=>cfg().cond?`\n${cfg().cond}`:'',alias=()=>`\nPodés pagar por Mercado Pago al alias: ${aliasDe(cfg().alias)}`;
 const MSG={
 confirma:['Confirmar la reserva',r=>`Hola ${r.nombre.split(' ')[0]}! Tu reserva en La Escapada quedó confirmada.\n${cuando(r)}.${r.total!=null?`\nTotal: ${money(r.total)}`:''}${cobrado(r)>0?`\nSeña recibida: ${money(cobrado(r))}`:''}${saldo(r)>0?`\nSaldo: ${money(saldo(r))}`:''}${r.dep?.monto?`\nDepósito por roturas (se devuelve): ${money(r.dep.monto)}`:''}${saldo(r)>0?alias():''}${cond()}\nTe mandamos el contrato para que lo leas: lo firmamos el día que te entregamos la llave.\n¡Los esperamos!`],
 sena:['Pedir la seña',r=>{const p=cfg().sena??SENA;return`Hola ${r.nombre.split(' ')[0]}! Para reservar La Escapada el ${cuando(r).replace(/^./,c=>c.toLowerCase())}, necesitamos la seña${p&&r.total?` de ${money(r.total*p/100)}`:''}.${r.total!=null?`\nTotal: ${money(r.total)}`:''}${alias()}\nCuando puedas, mandanos el comprobante.`}],
 saldo:['Recordar el saldo',r=>`Hola ${r.nombre.split(' ')[0]}! Te escribimos de La Escapada por tu reserva: ${cuando(r)}.${saldo(r)>0?`\nSaldo pendiente: ${money(saldo(r))}.`:''}${alias()}\n¡Gracias!`],
 gracias:['Agradecer la visita',r=>`Hola ${r.nombre.split(' ')[0]}! Gracias por elegir La Escapada. Esperamos que la hayan pasado muy bien. ¡Los esperamos la próxima!`]};
 const msgs=r=>paso(r)?[...(saldo(r)>0?['saldo']:[]),'gracias']:r.est==='consulta'?['sena']:[...(cobrado(r)>0?['confirma']:['sena','confirma']),...(saldo(r)>0&&cobrado(r)>0?['saldo']:[])];
-function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${fin24(c.cierra||'23:59')}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,`La seña es del ${c.sena??SENA}% y se paga por Mercado Pago al alias ${c.alias||ALIAS}.`,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
+function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${fin24(c.cierra||'23:59')}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,`La seña es del ${c.sena??SENA}% y se paga por Mercado Pago al alias: ${aliasDe(c.alias)}`,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
 function txtLibres(m){const u=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),g=[];for(let i=1;i<=u;i++){const f=`${m}-${p2(i)}`;if(f<hoy()||!libre(f))continue;const z=g[g.length-1];z&&z[1]===i-1?z[1]=i:g.push([i,i])}
 const mes=fd(m+'-01').toLocaleDateString('es-AR',{month:'long'});
 return g.length?`Fechas libres de ${mes} en La Escapada:\n${g.map(([a,b])=>a===b?`${may(fd(`${m}-${p2(a)}`).toLocaleDateString('es-AR',{weekday:'long'}))} ${a}`:b===a+1?`${a} y ${b}`:`Del ${a} al ${b}`).join('\n')}\nEscribinos y reservá la tuya.\n\nMirá las fechas libres: https://is.gd/laescapada`:`En ${mes} no quedan fechas libres. ¡Consultanos por el mes que viene!`}
@@ -259,7 +261,7 @@ ajustes(){const c=cfg(),L=k=>(c[k]||LISTA0[k]).join('\n');return`<form class="fo
 <div class="g2">${campo('a_abre','El día empieza',c.abre||'09:00','time')}${campo('a_cierra','El día termina',fin24(c.cierra||'23:59'),'time')}</div>
 ${campo('a_margen','Horas libres entre una reserva y otra',c.margen||0,'number','min="0" max="24" step="0.5" inputmode="decimal"')}
 <h2>Seña y depósito</h2><div class="g2">${campo('a_sena','Seña (% del total)',c.sena??SENA,'number','min="0" max="100" inputmode="numeric" placeholder="Sin definir"')}${pesos('a_dep','Depósito por roturas',c.dep,'placeholder="Sin definir"')}</div>
-${campo('a_alias','Alias de Mercado Pago',c.alias||ALIAS)}
+${campo('a_alias','Alias de Mercado Pago',aliasDe(c.alias))}
 <h2>Inversión</h2>${pesos('a_inv','Cuánto invertiste (para ver cuánto ya recuperaste)',c.inversion,'placeholder="Opcional"')}
 <h2>Textos para WhatsApp</h2>${area('a_incluye','Qué incluye',c.incluye,'Pileta, quincho, parrilla, juegos…')}${area('a_cond','Condiciones y cancelación',c.cond)}
 <h2>Lista de control</h2>${area('a_antes','Antes de cada reserva (una por renglón)',L('antes'))}${area('a_despues','Después de cada reserva (una por renglón)',L('despues'))}
