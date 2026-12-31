@@ -126,6 +126,8 @@ ponerTema();
 const ALIAS='laescapadatl',SENA=50;
 // Si en Ajustes quedó guardado el alias viejo (con punto), vale el actual
 const aliasDe=a=>{a=(a||'').trim();return a&&a.replace(/\./g,'').toLowerCase()!==ALIAS?a:ALIAS};
+// En los mensajes de pago va el titular (solo si es el alias de siempre)
+const aliasTit=a=>{const x=aliasDe(a);return x===ALIAS?`${x} (a nombre de María Agustina Bouissou)`:x};
 // ---------- Utilidades
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -191,6 +193,7 @@ if(r.falta&&!paso(r))o.push(['',`${r.nombre} (${dm(r.ini)}): ${r.falta}`,r.id]);
 else if(paso(r)&&s>0)o.push(['bad',`${r.nombre} quedó debiendo ${money(s)}`,r.id]);
 else if(!paso(r)&&r.ini.slice(0,10)<=masD(h,2)&&s>0)o.push(['',`${r.nombre} llega el ${dm(r.ini)} y le falta pagar ${money(s)}`,r.id]);
 if(paso(r)&&r.dep?.est==='recibido')o.push(['',`Falta devolver el depósito de ${r.nombre}`,r.id])});
+viv('reservas').filter(r=>r.form===h&&r.est==='confirmada').forEach(r=>o.push(['',`${r.nombre} completó sus datos`,r.id]));
 viv('fijos').forEach(x=>{const m=h.slice(0,7);if(x.dia&&!pagoFijo(x,m)&&+h.slice(8)>=x.dia-3)o.push([+h.slice(8)>x.dia?'bad':'',`${x.n}: vence el ${x.dia}/${+m.slice(5)}`,'','fijo:'+x.id])});
 return o.sort((a,b)=>(b[0]==='bad')-(a[0]==='bad'))}
 
@@ -199,14 +202,14 @@ function celu(x){let d=String(x||'').replace(/\D/g,'').replace(/^00/,'');if(d.st
 if(d.length===12)for(const k of[4,3,2])if(d.slice(k,k+2)==='15'){d=d.slice(0,k)+d.slice(k+2);break}
 return d.length===10?'549'+d:''}
 const wa=(cel,t)=>`https://wa.me/${celu(cel)}?text=${encodeURIComponent(t)}`;
-const cond=()=>cfg().cond?`\n${cfg().cond}`:'',alias=()=>`\nPodés pagar por Mercado Pago al alias: ${aliasDe(cfg().alias)}`;
+const cond=()=>cfg().cond?`\n${cfg().cond}`:'',alias=()=>`\nPodés pagar por Mercado Pago al alias: ${aliasTit(cfg().alias)}`;
 const MSG={
 confirma:['Confirmar la reserva',r=>`Hola ${r.nombre.split(' ')[0]}! Tu reserva en La Escapada quedó confirmada.\n${cuando(r)}.${r.total!=null?`\nTotal: ${money(r.total)}`:''}${cobrado(r)>0?`\nSeña recibida: ${money(cobrado(r))}`:''}${saldo(r)>0?`\nSaldo: ${money(saldo(r))}`:''}${r.dep?.monto?`\nDepósito por roturas (se devuelve): ${money(r.dep.monto)}`:''}${saldo(r)>0?alias():''}${cond()}\nTe mandamos el contrato para que lo leas: lo firmamos el día que te entregamos la llave.\n¡Los esperamos!`],
 sena:['Pedir la seña',r=>{const p=cfg().sena??SENA;return`Hola ${r.nombre.split(' ')[0]}! Para reservar La Escapada el ${cuando(r).replace(/^./,c=>c.toLowerCase())}, necesitamos la seña${p&&r.total?` de ${money(r.total*p/100)}`:''}.${r.total!=null?`\nTotal: ${money(r.total)}`:''}${alias()}\nCuando puedas, mandanos el comprobante.`}],
 saldo:['Recordar el saldo',r=>`Hola ${r.nombre.split(' ')[0]}! Te escribimos de La Escapada por tu reserva: ${cuando(r)}.${saldo(r)>0?`\nSaldo pendiente: ${money(saldo(r))}.`:''}${alias()}\n¡Gracias!`],
 gracias:['Agradecer la visita',r=>`Hola ${r.nombre.split(' ')[0]}! Gracias por elegir La Escapada. Esperamos que la hayan pasado muy bien. ¡Los esperamos la próxima!`]};
 const msgs=r=>paso(r)?[...(saldo(r)>0?['saldo']:[]),'gracias']:r.est==='consulta'?['sena']:[...(cobrado(r)>0?['confirma']:['sena','confirma']),...(saldo(r)>0&&cobrado(r)>0?['saldo']:[])];
-function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas, horario a convenir al reservar: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${fin24(c.cierra||'23:59')}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,`La seña es del ${c.sena??SENA}% y se paga por Mercado Pago al alias: ${aliasDe(c.alias)}`,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
+function txtPrecios(){const c=cfg();return['Hola! Te pasamos los precios de La Escapada:',c.turno&&`Turno de ${c.horas||6} horas, horario a convenir al reservar: ${money(c.turno)}`,c.dia&&`Día completo, de ${c.abre||'09:00'} a ${fin24(c.cierra||'23:59')}: ${money(c.dia)}`,c.varios?`Cada día extra: ${money(c.varios)}`:'Si reservás más de un día, tenés un precio mejorado.',c.incluye&&`Incluye: ${c.incluye}`,c.cond,`La seña es del ${c.sena??SENA}% y se paga por Mercado Pago al alias: ${aliasTit(c.alias)}`,'¿Para qué fecha la querés?'].filter(Boolean).join('\n')}
 function txtLibres(m){const u=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),g=[];for(let i=1;i<=u;i++){const f=`${m}-${p2(i)}`;if(f<hoy()||!libre(f))continue;const z=g[g.length-1];z&&z[1]===i-1?z[1]=i:g.push([i,i])}
 const mes=fd(m+'-01').toLocaleDateString('es-AR',{month:'long'});
 return g.length?`Fechas libres de ${mes} en La Escapada:\n${g.map(([a,b])=>a===b?`${may(fd(`${m}-${p2(a)}`).toLocaleDateString('es-AR',{weekday:'long'}))} ${a}`:b===a+1?`${a} y ${b}`:`Del ${a} al ${b}`).join('\n')}\nEscribinos y reservá la tuya.\n\nMirá las fechas libres: https://is.gd/laescapada`:`En ${mes} no quedan fechas libres. ¡Consultanos por el mes que viene!`}
@@ -262,6 +265,7 @@ ajustes(){const c=cfg(),L=k=>(c[k]||LISTA0[k]).join('\n');return`<form class="fo
 ${campo('a_margen','Horas libres entre una reserva y otra',c.margen||0,'number','min="0" max="24" step="0.5" inputmode="decimal"')}
 <h2>Seña y depósito</h2><div class="g2">${campo('a_sena','Seña (% del total)',c.sena??SENA,'number','min="0" max="100" inputmode="numeric" placeholder="Sin definir"')}${pesos('a_dep','Depósito por roturas',c.dep,'placeholder="Sin definir"')}</div>
 ${campo('a_alias','Alias de Mercado Pago',aliasDe(c.alias))}
+<h2>Avisos</h2><button type="button" class="btn alt" data-avisos>Activar avisos en este equipo</button><p class="mut">Suena cuando un cliente completa su formulario. Hay que activarlo en cada celular.</p>
 <h2>Inversión</h2>${pesos('a_inv','Cuánto invertiste (para ver cuánto ya recuperaste)',c.inversion,'placeholder="Opcional"')}
 <h2>Textos para WhatsApp</h2>${area('a_incluye','Qué incluye',c.incluye,'Pileta, quincho, parrilla, juegos…')}${area('a_cond','Condiciones y cancelación',c.cond)}
 <h2>Lista de control</h2>${area('a_antes','Antes de cada reserva (una por renglón)',L('antes'))}${area('a_despues','Después de cada reserva (una por renglón)',L('despues'))}
@@ -413,6 +417,7 @@ else if(d.tema!=null){tema=oscuro()?'light':'dark';try{localStorage.setItem('esc
 else if(d.sugerir!=null){if(S.view?.n!=='sugerencias')ir({n:'sugerencias'})}
 else if(d.shecha){const x=sugs().find(x=>x.id===d.shecha);if(await hacer(()=>ponerSug(x.id,{hecha:!x.hecha})))render()}
 else if(d.sborrar){const w=v=>ponerSug(d.sborrar,{borrado:v});if(await hacer(()=>w(true),'Borrada',()=>w(false)))render()}
+else if(d.avisos!=null)activarAvisos();
 else if(d.enviar)enviarContrato(res(d.enviar));
 else if(d.vercontrato)bajar(contratoPNG(res(d.vercontrato)));
 else if(d.csv!=null)planilla();
@@ -473,6 +478,19 @@ f.sort((a,b)=>a[0].localeCompare(b[0]));
 const cel=v=>{let t=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
 const txt=[['Fecha','Tipo','Concepto','Categoría','Medio','Cliente','Ingreso','Egreso'],...f].map(x=>x.map(cel).join(';')).join('\r\n');
 descargar(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}),`la-escapada-${hoy()}.csv`)}
+
+// ---------- Notificaciones en este equipo
+const AVISO_PUB='BHw2yJ2I_N18Ou-Iyy_iNDEakwf42ZG5mh8r8YxAbG5O4kOnkvSTzscy3jBiJl25xQDwyNu0hI2Sm0Cj6ajCBNE';
+async function activarAvisos(){try{
+if(!('serviceWorker' in navigator)||!('PushManager' in window))return toast('Este equipo no permite avisos.');
+if(await Notification.requestPermission()!=='granted')return toast('Los avisos quedaron bloqueados en este equipo.');
+await navigator.serviceWorker.register('sw.js');const reg=await navigator.serviceWorker.ready;
+const llave=Uint8Array.from(atob(AVISO_PUB.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:llave});
+const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(sub.endpoint)),id=Array.from(new Uint8Array(h).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');
+const d=doc('config','avisos'),o={subs:{[id]:sub.endpoint}};
+await d.update(o).catch(()=>d.set(o));
+toast('Avisos activados en este equipo.')}catch(e){toast('No se pudieron activar los avisos.')}}
 
 // ---------- Formulario que completa el cliente
 const nuevoTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
