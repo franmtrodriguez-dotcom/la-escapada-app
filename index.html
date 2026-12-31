@@ -275,6 +275,7 @@ const he=k=>`${L(k).filter(t=>r.lista?.[k]?.[t]).length} de ${L(k).length}`;
 return`<div class="dos"><section>${r.falta?`<div class="av">${esc(r.falta)}</div>`:''}
 <div>${kv('Cuándo',esc(cuando(r)))}${kv('Tipo',esc(modN(r)))}${r.personas?kv('Personas',esc(r.personas)):''}${r.cel?kv('Celular',esc(r.cel)):''}${r.dni?kv('DNI',esc(r.dni)):''}${r.dom?kv('Domicilio',esc(r.dom)):''}${r.nota?kv('Nota',esc(r.nota)):''}</div>
 ${calendarioBoton(r)}
+${tarjetaFormulario(r)}
 ${tarjetaContrato(r)}
 ${r.est==='consulta'?'<button class="btn sol" data-est="confirmada">Confirmar la reserva</button>':''}${r.est==='cancelada'?'<button class="btn sol" data-est="confirmada">Volver a activar</button>':''}
 <div class="fila"><button class="btn alt" data-ir="editar" data-id="${esc(r.id)}">Editar</button>${r.est!=='cancelada'?'<button class="btn rojo" data-est="cancelada">Cancelar reserva</button>':'<button class="btn rojo" data-borrar="reservas">Borrar</button>'}</div>
@@ -317,7 +318,7 @@ const tot=r?r.total:precio(mod,1);
 return`<form class="form" data-form="reserva"><section>${seg('mod',[['turno',`Turno ${cfg().horas||6} h`],['dia','Día completo'],['otro','A medida']],mod,'Tipo de reserva')}
 ${mod==='otro'?`<div class="g2">${campo('n_ini','Desde',r?.ini||(d0?d0+'T'+(cfg().abre||'09:00'):''),'datetime-local','required')}${campo('n_fin','Hasta',r?.fin,'datetime-local','required')}</div>`:`<div class="g2">${campo('n_d',mod==='dia'?'Desde':'Fecha',d0,'date','required')}${mod==='dia'?campo('n_h','Hasta (si son varios días)',r?.mod==='dia'?r.fin.slice(0,10):'','date'):campo('n_hora','Empieza',r?.mod==='turno'?hh(r.ini):'','time','required')}</div>`}
 <div id="disp" aria-live="polite"></div>
-${campo('n_nombre','Nombre',r?.nombre??c?.nombre,'text','required list="clis"')}<datalist id="clis">${clientes().map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>
+${campo('n_nombre','Nombre',r?.nombre??c?.nombre,'text','list="clis" placeholder="Puede completarlo el cliente"')}<datalist id="clis">${clientes().map(x=>`<option value="${esc(x.nombre)}">`).join('')}</datalist>
 <div class="g2">${campo('n_cel','Celular con característica',r?.cel??c?.cel,'tel')}${campo('n_per','Personas',r?.personas,'number','min="1" inputmode="numeric"')}</div>
 <div class="g2">${campo('n_dni','DNI',r?.dni??c?.dni,'text','inputmode="numeric"')}${campo('n_dom','Domicilio',r?.dom??c?.dom,'text','placeholder="Calle, número y localidad"')}</div>
 ${pesos('n_total','Total',tot)}<p class="mut" id="ptotal"></p>
@@ -363,9 +364,11 @@ guardando=false;document.querySelectorAll('[type=submit]').forEach(b=>b.disabled
 const lim=ids=>{ids.forEach(i=>delete S.d[i]);document.activeElement?.blur?.();render()};
 
 const FORM={
+async tok(){if(await hacer(()=>doc('reservas',S.view.id).update({tok:nuevoTok()}))){render()}},
 async sug(){const t=$('#s_txt').value.trim();if(!t)return toast('Escribí la sugerencia.');if(await hacer(()=>ponerSug(uid('s'),{t,f:hoy(),at:Date.now()}),'Sugerencia guardada'))lim(['s_txt'])},
-async reserva(){const r=S.view.n==='editar'?res(S.view.id):null,x=leer(r),g=i=>($('#'+i)?.value||'').trim();if(!x.ini||!x.fin||x.fin<=x.ini)return toast('Revisá la fecha y el horario.');const nombre=g('n_nombre');if(!nombre)return toast('Falta el nombre.');
+async reserva(){const r=S.view.n==='editar'?res(S.view.id):null,x=leer(r),g=i=>($('#'+i)?.value||'').trim();if(!x.ini||!x.fin||x.fin<=x.ini)return toast('Revisá la fecha y el horario.');const nombre=g('n_nombre')||'Reserva a completar';
 const est=S.d.est||r?.est||'confirmada',o={mod:x.mod,ini:x.ini,fin:x.fin,nombre,cel:g('n_cel'),personas:g('n_per'),dni:g('n_dni'),dom:g('n_dom'),total:num(g('n_total')),nota:g('n_nota'),est,falta:''},id=r?.id||uid('r'),sn=num(g('n_sena'));
+if(!r?.tok)o.tok=nuevoTok();
 if(!r){o.at=Date.now();o.pagos=sn?{[uid('p')]:{t:sn,f:hoy(),medio:g('n_medio'),tipo:'Seña'}}:{}}
 const w=()=>r?doc('reservas',id).update(o):doc('reservas',id).set(o);
 if(await hacer(()=>est==='confirmada'?conAgenda(x,id,w):w(),est==='consulta'?'Consulta anotada':'Reserva guardada')){if(!r){B.reservas=B.reservas.filter(q=>q.id!==id).concat({id,...o});S.pila=[];S.mes=x.ini.slice(0,7);S.dia=x.ini.slice(0,10);S.view=null;S.d={};ir({n:'reserva',id})}else{Object.assign(r,o);volver()}}},
@@ -470,6 +473,14 @@ f.sort((a,b)=>a[0].localeCompare(b[0]));
 const cel=v=>{let t=String(v);if(typeof v==='string'&&/^[=+\-@]/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
 const txt=[['Fecha','Tipo','Concepto','Categoría','Medio','Cliente','Ingreso','Egreso'],...f].map(x=>x.map(cel).join(';')).join('\r\n');
 descargar(new Blob(['\ufeff'+txt],{type:'text/csv;charset=utf-8'}),`la-escapada-${hoy()}.csv`)}
+
+// ---------- Formulario que completa el cliente
+const nuevoTok=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+const linkFormulario=r=>new URL('reservar/',location.href.split('#')[0].split('?')[0]).href+`?f=${r.id}.${r.tok}`;
+function tarjetaFormulario(r){if(!conContrato(r))return'';
+if(r.form)return`<div class="av ok">El cliente completó sus datos el ${dm(r.form)}.</div>`;
+if(!r.tok)return`<form data-form="tok"><button class="btn alt" type="submit">Preparar formulario para el cliente</button></form>`;
+return`<a class="btn sol" target="_blank" rel="noopener" href="${esc(wa(r.cel,`Hola! Para terminar tu reserva en La Escapada (${cuando(r).replace(/^./,c=>c.toLowerCase())}), completá tus datos acá: ${linkFormulario(r)}`))}">Mandar formulario al cliente</a>`}
 
 // ---------- Contrato en PNG (mismo texto que el contrato impreso)
 const conContrato=r=>r.est==='confirmada'&&!paso(r);
