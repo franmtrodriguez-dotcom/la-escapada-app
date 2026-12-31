@@ -65,9 +65,16 @@ a{color:var(--azul)}
 <h3 id="cuando"></h3>
 <div id="precio"></div>
 <input id="nombre" placeholder="Tu nombre" autocomplete="name">
-<input id="domicilio" placeholder="Tu domicilio (para el contrato)" autocomplete="street-address">
+<div class="op" id="tipo"><button type="button" data-tipo="consulta" aria-pressed="true">Solo consultar</button><button type="button" data-tipo="reserva" aria-pressed="false">Quiero reservar</button></div>
+<div id="datos" hidden>
+<h3>Datos para la reserva</h3>
+<input id="dni" placeholder="Tu DNI" inputmode="numeric">
+<input id="domicilio" placeholder="Tu domicilio (calle, número y localidad)" autocomplete="street-address">
+<input id="horario" placeholder="Horario que preferís (a convenir)">
+</div>
 <input id="personas" hidden placeholder="¿Cuántas personas?" inputmode="numeric">
-<a class="wa" id="enviar" target="_blank" rel="noopener">Pedir por WhatsApp</a>
+<p class="aviso" id="falta" role="alert" hidden></p>
+<a class="wa" id="enviar" target="_blank" rel="noopener">Consultar por WhatsApp</a>
 <p class="aviso">La fecha queda reservada cuando te confirmamos por WhatsApp. La seña es del 50% y se paga por Mercado Pago al alias: <b>laescapadatl</b></p>
 </div>
 <a class="wa" id="consulta" hidden href="https://wa.me/5492392565337">Consultar por WhatsApp</a>
@@ -83,13 +90,11 @@ a{color:var(--azul)}
 const API='https://script.google.com/macros/s/AKfycbx2ZYwov9gFhxZtOumI-nzheO85jzeNqWLw1iY7lPYRbdsK2hzJ3_6-K-OUP-tJYNUw/exec',TEL='5492392565337';
 // Poner en true cuando se alquile también la casa (hospedaje): vuelve la pregunta de cuántas personas
 const HOSPEDAJE=false;
-// Turnos de 6 horas que se ofrecen
-const TURNOS={m:'de 9 a 15',n:'de 18 a 00'};
 const $=id=>document.getElementById(id),p2=n=>String(n).padStart(2,'0');
 const fd=s=>new Date(s+'T12:00'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
 const plata=n=>'$'+Number(n).toLocaleString('es-AR');
 const largo=s=>fd(s).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
-let D,mes,desde='',hasta='',plan='dia';
+let D,mes,desde='',hasta='',plan='dia',tipo='consulta';
 // Un solo alquiler por día: con un turno tomado, el día queda ocupado
 const estado=s=>D.dias[s]?'o':'l';
 function pintar(){
@@ -108,11 +113,13 @@ function resumen(){
   let cuanto;
   if(n>1&&D.varios){const t=D.dia+D.varios*(n-1);$('precio').innerHTML=`<div class="op"><button aria-pressed="true">${n} días<b>${plata(t)}</b></button></div><p class="aviso">El primer día ${plata(D.dia)} y cada día extra ${plata(D.varios)}.</p>`;cuanto=`${n} días (${plata(t)})`}
   else if(n>1){$('precio').innerHTML=`<p>${n} días: tienen <b>precio especial</b>. Te lo pasamos por WhatsApp.</p>`;cuanto=`${n} días`}
-  else{$('precio').innerHTML=`<div class="op">${[['m',`Turno ${TURNOS.m}`,D.turno],['n',`Turno ${TURNOS.n}`,D.turno],['dia','Día completo',D.dia]].map(([k,t,v])=>`<button data-plan="${k}" aria-pressed="${plan===k}">${t}<b>${plata(v)}</b></button>`).join('')}</div><p class="aviso">${plan==='dia'?`De ${+D.abre.slice(0,2)} a ${D.cierra==='23:59'?'00':D.cierra} hs.`:`${D.horas} horas, ${TURNOS[plan]} hs.`}</p>`;
-    cuanto=plan==='dia'?`día completo (${plata(D.dia)})`:`turno ${TURNOS[plan]} hs (${plata(D.turno)})`}
+  else{$('precio').innerHTML=`<div class="op">${[['turno',`Turno de ${D.horas} horas`,D.turno],['dia','Día completo',D.dia]].map(([k,t,v])=>`<button data-plan="${k}" aria-pressed="${plan===k}">${t}<b>${plata(v)}</b></button>`).join('')}</div><p class="aviso">${plan==='dia'?`De ${+D.abre.slice(0,2)} a ${D.cierra==='23:59'?'00':D.cierra} hs.`:'Horario a convenir al reservar.'}</p>`;
+    cuanto=plan==='dia'?`día completo (${plata(D.dia)})`:`turno de ${D.horas} horas, horario a convenir (${plata(D.turno)})`}
   const nom=$('nombre').value.trim(),per=HOSPEDAJE?$('personas').value.trim():'';
-  const dom=$('domicilio').value.trim();
-  const msj=`Hola${nom?`, soy ${nom}`:''}. Quiero reservar La Escapada ${hasta?`del ${largo(desde)} al ${largo(hasta)}`:`el ${largo(desde)}`}: ${cuanto}${per?`, para ${per} personas`:''}.${dom?` Mi domicilio: ${dom}.`:''}`;
+  const res=tipo==='reserva',val=i=>res?$(i).value.trim():'',dom=val('domicilio'),dni=val('dni'),hor=plan==='dia'||n>1?'':val('horario');
+  $('datos').hidden=!res;$('horario').hidden=plan==='dia'||n>1;$('falta').hidden=true;$('enviar').textContent=res?'Reservar por WhatsApp':'Consultar por WhatsApp';
+  for(const b of $('tipo').children)b.setAttribute('aria-pressed',b.dataset.tipo===tipo);
+  const msj=`Hola${nom?`, soy ${nom}`:''}. ${res?'Quiero reservar':'Quiero consultar por'} La Escapada ${hasta?`del ${largo(desde)} al ${largo(hasta)}`:`el ${largo(desde)}`}: ${cuanto}${per?`, para ${per} personas`:''}.${dni?` DNI: ${dni}.`:''}${dom?` Domicilio: ${dom}.`:''}${hor?` Horario que prefiero: ${hor}.`:''}`;
   $('enviar').href=`https://wa.me/${TEL}?text=${encodeURIComponent(msj)}`}
 function tocar(s){
   let libre=desde&&!hasta&&s>desde;
@@ -122,7 +129,9 @@ function tocar(s){
   if(!libre)return;$('pedido').scrollIntoView({behavior:'smooth',block:'nearest'})}
 $('grilla').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&!b.disabled)tocar(b.dataset.d)});
 $('precio').addEventListener('click',e=>{const b=e.target.closest('[data-plan]');if(b){plan=b.dataset.plan;resumen()}});
-['nombre','domicilio','personas'].forEach(i=>$(i).addEventListener('input',resumen));
+$('tipo').addEventListener('click',e=>{const b=e.target.closest('[data-tipo]');if(b){tipo=b.dataset.tipo;resumen()}});
+$('enviar').addEventListener('click',e=>{if(tipo!=='reserva')return;const f=[['nombre','tu nombre'],['dni','tu DNI'],['domicilio','tu domicilio']].filter(([i])=>!$(i).value.trim());if(f.length){e.preventDefault();$('falta').textContent=`Para reservar falta ${f.map(x=>x[1]).join(', ')}.`;$('falta').hidden=false;$(f[0][0]).focus()}});
+['nombre','dni','domicilio','horario','personas'].forEach(i=>$(i).addEventListener('input',resumen));
 for(const [id,n] of [['ant',-1],['sig',1]])$(id).addEventListener('click',()=>{const d=fd(mes+'-01');d.setMonth(d.getMonth()+n);mes=iso(d).slice(0,7);pintar()});
 async function cargar(){
   try{
