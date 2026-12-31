@@ -65,6 +65,11 @@ a{color:var(--azul)}
 <button class="wa" id="f_enviar" type="submit">Enviar mis datos</button>
 <p class="aviso">¿La fecha o el horario no coinciden? Avisanos por WhatsApp.</p>
 </form>
+<div id="f_contrato" hidden>
+<a class="wa" id="f_aviso" target="_blank" rel="noopener">Avisanos que ya completaste</a>
+<img id="f_img" alt="Contrato de uso de La Escapada" style="width:100%;border-radius:12px;margin-top:14px">
+<a class="wa" id="f_bajar" download="Contrato La Escapada.png">Guardar el contrato</a>
+</div>
 </section>
 <section id="elegir">
 <h2>Elegí tu fecha</h2>
@@ -162,10 +167,40 @@ $('tema').addEventListener('click',()=>{tema=osc()?'light':'dark';try{localStora
 poner();
 const F=new URLSearchParams(location.search).get('f');
 const motor=async o=>(await fetch(API,{method:'POST',body:JSON.stringify(o)})).json();
+const LOGO=document.querySelector('header img').src,hh=s=>s.slice(11,16)==='23:59'?'00:00':s.slice(11,16);
+function contratoPNG(r){const W=1240,H=1754,M=82,A=W-2*M,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+const F=(p,w=400,fam='Figtree')=>x.font=`${w} ${p}px ${fam}, system-ui, sans-serif`,T='#14242e',AZ='#0675b8';
+x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';
+const txt=(t,a,b,col=T)=>{x.fillStyle=col;x.fillText(t,a,b)},linea=(a,b,c,col=T,g=1.5)=>{x.strokeStyle=col;x.lineWidth=g;x.beginPath();x.moveTo(a,b);x.lineTo(c,b);x.stroke()};
+const img=document.createElement('img');img.src=LOGO;if(img.complete&&img.naturalWidth)x.drawImage(img,M,52,112,112);
+F(36,700,'Outfit');x.textAlign='right';txt('Contrato de uso',W-M,100,AZ);txt('de La Escapada',W-M,144,AZ);x.textAlign='left';linea(M,184,W-M,AZ,6);
+let y=228;
+const parr=(t,p=21,lh=29)=>{F(p);let l='';for(const w of t.split(' ')){const n=l?l+' '+w:w;if(x.measureText(n).width>A&&l){txt(l,M,y);y+=lh;l=w}else l=n}if(l){txt(l,M,y);y+=lh}};
+const tit=t=>{y+=14;F(24,700,'Outfit');txt(t,M,y,AZ);y+=34};
+const f=s=>`${+s.slice(8,10)}/${+s.slice(5,7)}/${s.slice(0,4)}`;
+parr(`En Trenque Lauquen, a los ____ días del mes de ______________ de 20___, La Escapada (Mirabelli 1240) cede el uso temporario de sus instalaciones, desde el día ${f(r.ini)} a las ${hh(r.ini)} hs hasta el día ${f(r.fin)} a las ${hh(r.fin)} hs, a la persona responsable que se identifica abajo, con las condiciones de este contrato.`);
+tit('Persona responsable');
+for(const[k,v]of[['Nombre y apellido',r.nombre],['DNI',r.dni],['Domicilio',r.dom],['Teléfono',r.cel]]){F(21);txt(k,M,y+4);const a=M+x.measureText(k).width+16;linea(a,y+10,W-M);if(v){F(22,700);x.fillStyle=T;x.fillText(v,a+10,y+3,W-M-a-10)}y+=40}
+tit('Responsabilidad');parr('La persona responsable debe ser mayor de 18 años. Responde por el cumplimiento de estas condiciones y por los daños o faltantes que causen ella o quienes ingresen con ella. Los menores deben estar siempre a cargo de un adulto, en especial en la pileta.');
+tit('Prohibiciones');parr('Está prohibido: llevar elementos de vidrio cerca de la pileta; correr o empujarse al borde de la pileta; meterse a la pileta con tormenta; fumar dentro del quincho o del baño; usar los juegos de manera indebida; usar pirotecnia, dentro o fuera de las instalaciones (Ord. Municipal 4104/13 art. 137 - Ord. 4646/17); e ingresar con animales.');
+tit('Reglas de convivencia');parr('Respetar el horario de ingreso y salida y, si necesita retirarse antes, avisar con tiempo. Evitar gritos y música fuerte, por respeto a los vecinos. Secarse antes de entrar al quincho. Antes de irse, dejar limpias la vajilla y la parrilla, y la basura en bolsas bien cerradas.');
+tit('Daños y reposición');parr('Todo daño o faltante debe avisarse antes de retirarse y se abona según estos valores.');y+=4;
+for(const[a,b,c,d]of[['Plato de vidrio','3.000','Silla','60.000'],['Vaso','2.000','Reposera','70.000'],['Cubierto (cada uno)','3.000','Tapa de inodoro','25.000'],['Jarra','10.000','Vidrio (por m²)','40.000'],['Fuente','25.000','Reflector','25.000'],['Ensaladera','10.000','Llave perdida','15.000'],['Tabla de asado','40.000','','']]){
+F(20);txt(a,M+10,y);txt(c,M+A/2+40,y);F(20,700);x.textAlign='right';txt('$ '+b,M+A/2-10,y);if(d)txt('$ '+d,W-M-10,y);x.textAlign='left';linea(M,y+9,W-M,'#cfdfea',1);y+=31}
+y+=4;parr('Lo que no figure en la lista se cobrará según su valor de reposición al momento del daño.');
+tit('Aceptación');parr('La persona responsable declara haber leído y aceptado estas condiciones. Se firman dos ejemplares, uno para cada parte.');y+=20;
+[['Persona responsable',M],['Por La Escapada',M+A/2+30]].forEach(([t,a])=>{F(21,700);txt(t,a,y);['Firma','Aclaración','DNI'].forEach((k,i)=>{F(21);const b=y+46+i*44;txt(k,a,b);linea(a+x.measureText(k).width+14,b+5,a+A/2-30)})});
+const bin=atob(cv.toDataURL('image/png').split(',')[1]),u=Uint8Array.from(bin,c=>c.charCodeAt(0));
+return new File([u],`Contrato La Escapada - ${String(r.nombre).replace(/[\\/:*?"<>|]/g,'')}.png`,{type:'image/png'})}
+
+function contrato(r){
+  const url=URL.createObjectURL(contratoPNG(r));
+  $('f_img').src=$('f_bajar').href=url;$('f_contrato').hidden=false;
+  $('f_aviso').href=`https://wa.me/${TEL}?text=${encodeURIComponent(`Hola, soy ${r.nombre}. Ya completé mis datos para la reserva del ${largo(r.ini.slice(0,10))}.`)}`}
 async function ficha(){
   $('elegir').hidden=true;$('ficha').hidden=false;
   const [id,tok]=F.split('.'),dice=t=>{$('f_form').hidden=true;$('f_estado').hidden=false;$('f_estado').textContent=t};
-  const listo='¡Listo! Ya tenemos tus datos. Te mandamos el contrato por WhatsApp.';
+  const listo='¡Listo! Ya tenemos tus datos.';
   try{
     const j=await motor({op:'ficha',id,tok});
     if(!j.ok)return dice('Este enlace no es válido. Pedinos uno nuevo por WhatsApp.');
@@ -176,7 +211,8 @@ async function ficha(){
     $('f_estado').hidden=true;$('f_form').hidden=false;
     $('f_form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('f_enviar'),v=i=>$('f_'+i).value.trim();btn.disabled=true;btn.textContent='Enviando…';
       try{const r=await motor({op:'completar',id,tok,nombre:v('nombre'),dni:v('dni'),dom:v('dom'),cel:v('cel')});
-        if(r.ok||r.error==='completo')return dice(listo);throw 0}
+        if(r.ok){dice(listo+' Este es tu contrato: leelo y guardalo. Se firma cuando te entregamos la llave.');await document.fonts.ready;return contrato({ini:j.ini,fin:j.fin,nombre:v('nombre'),dni:v('dni'),dom:v('dom'),cel:v('cel')})}
+        if(r.error==='completo')return dice(listo);throw 0}
       catch{btn.disabled=false;btn.textContent='No se pudo enviar. Probá de nuevo'}});
   }catch{dice('No pudimos abrir tu reserva. Revisá la conexión y volvé a entrar.')}}
 if(F)ficha();else{cargar();document.addEventListener('visibilitychange',()=>{if(!document.hidden)cargar()})}
