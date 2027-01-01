@@ -42,7 +42,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:12px}
 .op b{display:block;font-size:19px}
 input{width:100%;font:inherit;padding:12px;border:1px solid var(--borde);background:var(--caja);color:var(--tinta);border-radius:12px;margin-top:8px}
 #tema{margin-left:auto;width:44px;height:44px;background:var(--suave);font-size:20px;flex:none}
-.wa{display:block;width:100%;text-align:center;background:var(--sol);color:#231200;font-weight:700;padding:15px;border-radius:14px;margin-top:14px;text-decoration:none}
+.wa:disabled{opacity:.45;cursor:default}.wa{display:block;width:100%;text-align:center;background:var(--sol);color:#231200;font-weight:700;padding:15px;border-radius:14px;margin-top:14px;text-decoration:none}
 ul{padding-left:20px;margin:10px 0}
 a{color:var(--azul)}
 .aviso{color:var(--gris);margin:10px 0 0}
@@ -62,7 +62,8 @@ a{color:var(--azul)}
 <input id="f_dni" placeholder="DNI" inputmode="numeric" required maxlength="15">
 <input id="f_dom" placeholder="Domicilio (calle, número y localidad)" autocomplete="street-address" required maxlength="120">
 <input id="f_cel" placeholder="Celular con característica" type="tel" autocomplete="tel" required maxlength="25">
-<button class="wa" id="f_enviar" type="submit">Enviar mis datos</button>
+<p class="aviso" id="f_falta" role="status"></p>
+<button class="wa" id="f_enviar" type="submit" disabled>Enviar mis datos</button>
 <p class="aviso">¿La fecha o el horario no coinciden? Avisanos por WhatsApp.</p>
 </form>
 <div id="f_contrato" hidden>
@@ -206,7 +207,13 @@ async function ficha(){
     $('f_cuando').textContent=a===b?`${largo(a)}, de ${h(j.ini)} a ${h(j.fin)}`:`Del ${largo(a)} a las ${h(j.ini)} al ${largo(b)} a las ${h(j.fin)}`;
     $('f_plata').textContent=[j.total?`Total: ${plata(j.total)}`:'',j.pagado?`Pagado: ${plata(j.pagado)}`:''].filter(Boolean).join(' · ');
     $('f_estado').hidden=true;$('f_form').hidden=false;
-    $('f_form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('f_enviar'),v=i=>$('f_'+i).value.trim();btn.disabled=true;btn.textContent='Enviando…';
+    // Sin todos los datos completos, el botón no se puede tocar
+    const digitos=t=>t.replace(/\D/g,'').length;
+    const REGLAS=[['nombre','nombre y apellido',t=>t.split(/\s+/).filter(x=>x.length>1).length>1],['dni','DNI (7 u 8 números)',t=>/^[\d. ]+$/.test(t)&&digitos(t)>=7&&digitos(t)<=8],['dom','domicilio',t=>t.length>=5],['cel','celular con característica',t=>digitos(t)>=10]];
+    const falta=()=>REGLAS.filter(([i,,ok])=>!ok($('f_'+i).value.trim())).map(x=>x[1]);
+    const revisar=()=>{const f=falta();$('f_enviar').disabled=f.length>0;$('f_falta').textContent=f.length?`Para enviar falta: ${f.join(', ')}.`:''};
+    $('f_form').addEventListener('input',revisar);revisar();
+    $('f_form').addEventListener('submit',async e=>{e.preventDefault();if(falta().length)return revisar();const btn=$('f_enviar'),v=i=>$('f_'+i).value.trim();btn.disabled=true;btn.textContent='Enviando…';
       try{const r=await motor({op:'completar',id,tok,nombre:v('nombre'),dni:v('dni'),dom:v('dom'),cel:v('cel')});
         if(r.ok){dice(listo+' Este es tu contrato: leelo y guardalo. Se firma cuando te entregamos la llave.');await document.fonts.ready;return contrato({ini:j.ini,fin:j.fin,nombre:v('nombre'),dni:v('dni'),dom:v('dom'),cel:v('cel')})}
         if(r.error==='completo')return dice(listo);throw 0}
